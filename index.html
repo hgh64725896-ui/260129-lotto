@@ -1,0 +1,1867 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>저녁 메뉴 추천</title>
+    <meta name="description" content="필터로 고르고, 랜덤으로 추천받는 저녁 메뉴 추천기" />
+    <style>
+      :root {
+        --bg0: #fff2f8;
+        --bg1: #ffe3f1;
+        --card: rgba(255, 255, 255, 0.78);
+        --card2: rgba(255, 255, 255, 0.62);
+        --line: rgba(120, 30, 70, 0.14);
+        --text: rgba(60, 20, 42, 0.96);
+        --muted: rgba(60, 20, 42, 0.7);
+        --muted2: rgba(60, 20, 42, 0.55);
+        --shadow: 0 18px 55px rgba(120, 30, 70, 0.16);
+        --accent: #ff4fa7;
+        --accent2: #ff8fca;
+        --danger: #ff3f87;
+        --ok: #39d98a;
+        --r: 22px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Noto Sans KR",
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          Arial,
+          sans-serif;
+        background:
+          radial-gradient(900px 500px at 18% 8%, rgba(255, 79, 167, 0.28), transparent 60%),
+          radial-gradient(900px 520px at 82% 10%, rgba(255, 143, 202, 0.22), transparent 60%),
+          linear-gradient(160deg, var(--bg0), var(--bg1)),
+          repeating-radial-gradient(circle at 16px 18px, rgba(255, 79, 167, 0.12) 0 3px, transparent 3px 28px);
+        overflow-x: hidden;
+      }
+
+      .wrap {
+        min-height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px 44px;
+      }
+
+      .app {
+        width: min(980px, 100%);
+        display: grid;
+        gap: 16px;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: clamp(22px, 3.2vw, 34px);
+        letter-spacing: -0.02em;
+      }
+
+      .brand p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 79, 167, 0.3);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 14px 35px rgba(255, 79, 167, 0.14);
+        user-select: none;
+      }
+
+      .pill .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        box-shadow: 0 0 0 4px rgba(255, 79, 167, 0.18);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 16px;
+      }
+
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      .card {
+        background:
+          linear-gradient(180deg, var(--card), var(--card2)),
+          radial-gradient(800px 240px at 12% 10%, rgba(255, 79, 167, 0.1), transparent 60%),
+          radial-gradient(800px 240px at 88% 10%, rgba(255, 143, 202, 0.08), transparent 60%);
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        border-radius: var(--r);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .card .hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid rgba(255, 79, 167, 0.14);
+      }
+
+      .card .hd h2 {
+        margin: 0;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+
+      .card .bd {
+        padding: 16px;
+      }
+
+      button {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        border-radius: 12px;
+        padding: 12px 14px;
+        color: rgba(60, 20, 42, 0.92);
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        background: rgba(255, 255, 255, 0.75);
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        transition:
+          transform 120ms ease,
+          background 120ms ease,
+          border-color 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        background: rgba(255, 255, 255, 0.86);
+        border-color: rgba(255, 79, 167, 0.3);
+      }
+
+      button:active {
+        transform: translateY(0px);
+      }
+
+      .primary {
+        background: linear-gradient(135deg, rgba(255, 79, 184, 0.95), rgba(255, 134, 214, 0.78));
+        border: 1px solid rgba(255, 79, 167, 0.34);
+        box-shadow: 0 16px 34px rgba(255, 79, 167, 0.22);
+      }
+
+      .danger {
+        background: rgba(255, 77, 138, 0.16);
+        border-color: rgba(255, 77, 138, 0.36);
+      }
+
+      .ghost {
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .small {
+        padding: 10px 12px;
+        font-weight: 800;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .row {
+        display: grid;
+        gap: 10px;
+      }
+
+      .label {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .fieldset {
+        border: 1px solid rgba(255, 79, 167, 0.18);
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 16px;
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .fieldset legend {
+        padding: 0 8px;
+        color: rgba(60, 20, 42, 0.82);
+        font-weight: 900;
+        letter-spacing: -0.01em;
+      }
+
+      .checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 79, 167, 0.18);
+        background: rgba(255, 255, 255, 0.7);
+        user-select: none;
+      }
+
+      .check input {
+        accent-color: var(--accent);
+      }
+
+      .rangeRow {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 10px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+      }
+
+      select {
+        width: 100%;
+        border-radius: 12px;
+        padding: 12px 12px;
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        background: rgba(255, 255, 255, 0.72);
+        color: rgba(60, 20, 42, 0.92);
+        outline: none;
+      }
+
+      .result {
+        display: grid;
+        gap: 12px;
+      }
+
+      .menuName {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        font-size: clamp(20px, 2.6vw, 28px);
+        font-weight: 1000;
+        letter-spacing: -0.02em;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 79, 167, 0.18);
+        background: rgba(255, 255, 255, 0.62);
+        color: rgba(60, 20, 42, 0.86);
+        font-size: 12px;
+        font-weight: 900;
+        user-select: none;
+      }
+
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .hint {
+        color: var(--muted2);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .history {
+        display: grid;
+        gap: 10px;
+      }
+
+      .historyItem {
+        display: grid;
+        gap: 6px;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 79, 167, 0.18);
+        background: rgba(255, 255, 255, 0.62);
+      }
+
+      .historyItem .top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: baseline;
+      }
+
+      .historyItem .name {
+        font-weight: 950;
+        letter-spacing: -0.01em;
+      }
+
+      .historyItem .time {
+        color: rgba(60, 20, 42, 0.55);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .sep {
+        height: 1px;
+        background: rgba(255, 79, 167, 0.14);
+        margin: 10px 0;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        max-width: min(560px, calc(100% - 24px));
+        padding: 12px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 18px 40px rgba(120, 30, 70, 0.22);
+        display: none;
+        color: rgba(60, 20, 42, 0.92);
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        backdrop-filter: blur(10px);
+        user-select: none;
+      }
+
+      .toast.show {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="app">
+        <header>
+          <div class="brand">
+            <h1>저녁 메뉴 추천</h1>
+            <p>필터를 고르고 버튼 한 번. 오늘 저녁은 고민 끝.</p>
+          </div>
+          <div class="pill" id="statusPill" aria-live="polite">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="statusText">준비 완료</span>
+          </div>
+        </header>
+
+        <div class="grid">
+          <section class="card" aria-label="추천 결과">
+            <div class="hd">
+              <h2>오늘의 추천</h2>
+              <div class="actions">
+                <button class="primary" id="btnPick">추천해줘</button>
+                <button class="ghost" id="btnPickNew">다른 걸로</button>
+                <button class="small" id="btnCopy">복사</button>
+              </div>
+            </div>
+            <div class="bd">
+              <div class="result" id="result">
+                <div class="menuName" id="menuName">아직 추천 전이에요</div>
+                <div class="muted" id="menuReason">오른쪽에서 조건을 선택하고 “추천해줘”를 눌러보세요.</div>
+                <div class="actions" id="menuLinks" style="display: none">
+                  <button class="small" id="btnSearch">근처에서 찾아보기</button>
+                  <button class="small" id="btnExclude">이 메뉴는 빼줘</button>
+                </div>
+                <div class="hint" id="menuMeta"></div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="card" aria-label="필터 및 기록">
+            <div class="hd">
+              <h2>조건</h2>
+              <div class="actions">
+                <button class="small danger" id="btnReset">초기화</button>
+              </div>
+            </div>
+            <div class="bd">
+              <fieldset class="fieldset">
+                <legend>분류</legend>
+                <div class="checks" id="categoryChecks"></div>
+                <div class="hint">선택 안 하면 전체에서 추천해요.</div>
+              </fieldset>
+
+              <div style="height: 12px"></div>
+
+              <fieldset class="fieldset">
+                <legend>맵기</legend>
+                <div class="rangeRow">
+                  <input id="spicy" type="range" min="0" max="3" step="1" value="3" />
+                  <span class="tag" id="spicyLabel">상관없음</span>
+                </div>
+                <div class="hint">0: 안 매운 / 1: 약간 / 2: 매운 / 3: 상관없음</div>
+              </fieldset>
+
+              <div style="height: 12px"></div>
+
+              <fieldset class="fieldset">
+                <legend>예산</legend>
+                <select id="budget">
+                  <option value="any">상관없음</option>
+                  <option value="10000">1만원 이하</option>
+                  <option value="15000">1.5만원 이하</option>
+                  <option value="20000">2만원 이하</option>
+                </select>
+              </fieldset>
+
+              <div style="height: 12px"></div>
+
+              <fieldset class="fieldset">
+                <legend>시간</legend>
+                <select id="time">
+                  <option value="any">상관없음</option>
+                  <option value="10">10분 컷</option>
+                  <option value="20">20분 내</option>
+                  <option value="30">30분 내</option>
+                </select>
+                <div class="hint">배달/간단조리는 빠른 쪽으로 잡혀요.</div>
+              </fieldset>
+
+              <div class="sep"></div>
+
+              <div class="row">
+                <div class="label"><b>최근 추천 기록</b> (로컬에 저장돼요)</div>
+                <div class="history" id="history"></div>
+                <div class="actions">
+                  <button class="small danger" id="btnClearHistory">기록 지우기</button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="hint">
+          팁: 마음이 안 가면 “다른 걸로”를 눌러요. 그래도 계속 나오면 “이 메뉴는 빼줘”로 제외할 수 있어요.
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /**
+       * 데이터 모델:
+       * - price: 1인 기준 대략(원)
+       * - time: 대략 소요(분) — 배달/간단조리 기준
+       * - spicy: 0..2 (0 안매운, 1 약간, 2 매운)
+       * - tags: category 포함
+       */
+      const MENUS = [
+        { name: "김치찌개", price: 10000, time: 25, spicy: 2, tags: ["한식", "국물", "밥"] },
+        { name: "된장찌개", price: 9000, time: 25, spicy: 0, tags: ["한식", "국물", "밥"] },
+        { name: "제육볶음", price: 11000, time: 25, spicy: 2, tags: ["한식", "밥", "고기"] },
+        { name: "불고기", price: 12000, time: 25, spicy: 0, tags: ["한식", "밥", "고기"] },
+        { name: "비빔밥", price: 11000, time: 20, spicy: 1, tags: ["한식", "밥"] },
+        { name: "칼국수", price: 10000, time: 25, spicy: 0, tags: ["한식", "면", "국물"] },
+        { name: "순대국", price: 11000, time: 25, spicy: 0, tags: ["한식", "국물"] },
+        { name: "삼겹살", price: 16000, time: 30, spicy: 0, tags: ["한식", "고기"] },
+        { name: "닭갈비", price: 16000, time: 30, spicy: 2, tags: ["한식", "고기"] },
+        { name: "치킨", price: 19000, time: 30, spicy: 1, tags: ["야식", "배달", "고기"] },
+        { name: "피자", price: 21000, time: 30, spicy: 0, tags: ["양식", "배달"] },
+        { name: "햄버거", price: 12000, time: 20, spicy: 0, tags: ["양식", "패스트푸드"] },
+        { name: "파스타", price: 15000, time: 30, spicy: 0, tags: ["양식", "면"] },
+        { name: "스테이크 덮밥", price: 16000, time: 30, spicy: 0, tags: ["양식", "밥"] },
+        { name: "샐러드 볼", price: 12000, time: 10, spicy: 0, tags: ["건강", "채식"] },
+        { name: "포케", price: 14000, time: 15, spicy: 0, tags: ["건강", "밥"] },
+        { name: "초밥", price: 16000, time: 25, spicy: 0, tags: ["일식", "밥"] },
+        { name: "라멘", price: 12000, time: 25, spicy: 1, tags: ["일식", "면", "국물"] },
+        { name: "돈카츠", price: 12000, time: 25, spicy: 0, tags: ["일식", "밥", "고기"] },
+        { name: "우동", price: 11000, time: 25, spicy: 0, tags: ["일식", "면", "국물"] },
+        { name: "마라탕", price: 15000, time: 30, spicy: 2, tags: ["중식", "국물", "매운"] },
+        { name: "짬뽕", price: 12000, time: 25, spicy: 2, tags: ["중식", "면", "국물", "매운"] },
+        { name: "짜장면", price: 9000, time: 20, spicy: 0, tags: ["중식", "면"] },
+        { name: "탕수육(소)", price: 18000, time: 30, spicy: 0, tags: ["중식", "고기"] },
+        { name: "떡볶이", price: 8000, time: 15, spicy: 2, tags: ["분식", "매운"] },
+        { name: "김밥+라면", price: 8000, time: 15, spicy: 1, tags: ["분식", "면"] },
+        { name: "쌀국수", price: 12000, time: 25, spicy: 0, tags: ["아시안", "면", "국물"] },
+        { name: "타코/부리또", price: 13000, time: 20, spicy: 1, tags: ["아시안", "한손"] },
+        { name: "카레", price: 11000, time: 25, spicy: 1, tags: ["한식", "밥"] },
+        { name: "두부김치", price: 15000, time: 25, spicy: 2, tags: ["한식", "안주"] },
+        { name: "오므라이스", price: 12000, time: 20, spicy: 0, tags: ["양식", "밥"] },
+      ];
+
+      const CATEGORIES = [
+        "한식",
+        "중식",
+        "일식",
+        "양식",
+        "분식",
+        "야식",
+        "건강",
+        "채식",
+        "아시안",
+      ];
+
+      const STORAGE_KEYS = {
+        state: "dinner_picker_state_v1",
+        history: "dinner_picker_history_v1",
+        excluded: "dinner_picker_excluded_v1",
+      };
+
+      const $ = (sel) => document.querySelector(sel);
+
+      function nowText() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function formatWon(n) {
+        try {
+          return new Intl.NumberFormat("ko-KR").format(n) + "원";
+        } catch {
+          return `${n}원`;
+        }
+      }
+
+      function showToast(msg) {
+        const el = $("#toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        window.clearTimeout(showToast._t);
+        showToast._t = window.setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      function setStatus(msg) {
+        $("#statusText").textContent = msg;
+      }
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      function getSelectedCategories() {
+        const checked = Array.from(document.querySelectorAll('input[name="cat"]:checked'));
+        return checked.map((x) => x.value);
+      }
+
+      function getFilters() {
+        const spicyRaw = Number($("#spicy").value); // 0..3
+        const spicy = spicyRaw === 3 ? "any" : spicyRaw;
+        const budgetRaw = $("#budget").value;
+        const budget = budgetRaw === "any" ? "any" : Number(budgetRaw);
+        const timeRaw = $("#time").value;
+        const time = timeRaw === "any" ? "any" : Number(timeRaw);
+        const categories = getSelectedCategories();
+        return { categories, spicy, budget, time };
+      }
+
+      function passesFilters(menu, filters, excludedSet) {
+        if (excludedSet && excludedSet.has(menu.name)) return false;
+
+        if (filters.categories.length > 0) {
+          const ok = filters.categories.some((c) => menu.tags.includes(c));
+          if (!ok) return false;
+        }
+
+        if (filters.spicy !== "any") {
+          if (menu.spicy > filters.spicy) return false;
+        }
+
+        if (filters.budget !== "any") {
+          if (menu.price > filters.budget) return false;
+        }
+
+        if (filters.time !== "any") {
+          if (menu.time > filters.time) return false;
+        }
+
+        return true;
+      }
+
+      function weightedPick(candidates, recentNames) {
+        // 최근에 나온 건 가중치를 낮춰서 덜 나오게
+        const recentSet = new Set(recentNames);
+        const weights = candidates.map((m) => (recentSet.has(m.name) ? 0.35 : 1));
+        const sum = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * sum;
+        for (let i = 0; i < candidates.length; i++) {
+          r -= weights[i];
+          if (r <= 0) return candidates[i];
+        }
+        return candidates[candidates.length - 1];
+      }
+
+      function buildReason(menu, filters) {
+        const lines = [];
+        if (filters.categories.length > 0) lines.push(`선택한 분류(${filters.categories.join(", ")})에 맞춰 골랐어요.`);
+        if (filters.budget !== "any") lines.push(`예산은 ${formatWon(filters.budget)} 이하로 맞췄어요.`);
+        if (filters.time !== "any") lines.push(`대략 ${filters.time}분 내로 가능한 쪽이에요.`);
+        if (filters.spicy !== "any") lines.push(`맵기는 “${["안 매운", "약간", "매운"][filters.spicy]}” 범위로 맞췄어요.`);
+        if (lines.length === 0) lines.push("오늘은 아무 조건 없이, 순수 랜덤으로 뽑았어요.");
+        return lines.join(" ");
+      }
+
+      function renderResult(menu, filters) {
+        const nameEl = $("#menuName");
+        const reasonEl = $("#menuReason");
+        const metaEl = $("#menuMeta");
+        const linksEl = $("#menuLinks");
+
+        const tagBits = [
+          ...menu.tags.map((t) => `<span class="tag">${escapeHTML(t)}</span>`),
+          `<span class="tag">~${formatWon(menu.price)}</span>`,
+          `<span class="tag">~${menu.time}분</span>`,
+          `<span class="tag">${["안 매운", "약간 매움", "매움"][menu.spicy]}</span>`,
+        ];
+
+        nameEl.innerHTML = `${escapeHTML(menu.name)} ${tagBits.join(" ")}`;
+        reasonEl.textContent = buildReason(menu, filters);
+        metaEl.textContent = "원하면 “근처에서 찾아보기”로 바로 검색할 수 있어요.";
+        linksEl.style.display = "flex";
+      }
+
+      function escapeHTML(s) {
+        return String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function renderHistory(history) {
+        const host = $("#history");
+        if (!history || history.length === 0) {
+          host.innerHTML = `<div class="hint">아직 기록이 없어요.</div>`;
+          return;
+        }
+        host.innerHTML = history
+          .slice(0, 12)
+          .map(
+            (h) => `
+            <div class="historyItem">
+              <div class="top">
+                <div class="name">${escapeHTML(h.name)}</div>
+                <div class="time">${escapeHTML(h.when)}</div>
+              </div>
+              <div class="hint">${escapeHTML(h.note || "")}</div>
+            </div>
+          `,
+          )
+          .join("");
+      }
+
+      function updateSpicyLabel() {
+        const v = Number($("#spicy").value);
+        $("#spicyLabel").textContent = v === 3 ? "상관없음" : ["안 매운", "약간", "매운"][v];
+      }
+
+      function mountCategoryChecks() {
+        const host = $("#categoryChecks");
+        host.innerHTML = CATEGORIES.map(
+          (c) => `
+          <label class="check">
+            <input type="checkbox" name="cat" value="${escapeHTML(c)}" />
+            <span>${escapeHTML(c)}</span>
+          </label>
+        `,
+        ).join("");
+      }
+
+      function loadStateIntoUI(state) {
+        // categories
+        const set = new Set(state.categories || []);
+        Array.from(document.querySelectorAll('input[name="cat"]')).forEach((el) => {
+          el.checked = set.has(el.value);
+        });
+        // spicy
+        $("#spicy").value = String(state.spicyRaw ?? 3);
+        updateSpicyLabel();
+        // budget
+        $("#budget").value = state.budget ?? "any";
+        // time
+        $("#time").value = state.time ?? "any";
+      }
+
+      function readStateFromUI() {
+        return {
+          categories: getSelectedCategories(),
+          spicyRaw: Number($("#spicy").value),
+          budget: $("#budget").value,
+          time: $("#time").value,
+        };
+      }
+
+      function main() {
+        mountCategoryChecks();
+
+        const history = loadJSON(STORAGE_KEYS.history, []);
+        const excluded = loadJSON(STORAGE_KEYS.excluded, []);
+        const state = loadJSON(STORAGE_KEYS.state, { categories: [], spicyRaw: 3, budget: "any", time: "any" });
+
+        const excludedSet = new Set(excluded);
+        renderHistory(history);
+        loadStateIntoUI(state);
+        updateSpicyLabel();
+
+        // Persist state changes
+        const persistState = () => saveJSON(STORAGE_KEYS.state, readStateFromUI());
+        $("#spicy").addEventListener("input", () => {
+          updateSpicyLabel();
+          persistState();
+        });
+        $("#budget").addEventListener("change", persistState);
+        $("#time").addEventListener("change", persistState);
+        document.addEventListener("change", (e) => {
+          const t = e.target;
+          if (t && t.matches && t.matches('input[name="cat"]')) persistState();
+        });
+
+        let lastPick = null;
+
+        const pick = (avoidSame) => {
+          const filters = getFilters();
+          const candidates = MENUS.filter((m) => passesFilters(m, filters, excludedSet));
+          if (candidates.length === 0) {
+            setStatus("조건이 너무 빡셈");
+            $("#menuName").textContent = "조건에 맞는 메뉴가 없어요";
+            $("#menuReason").textContent = "분류/예산/시간/맵기 조건을 조금 완화해 보세요.";
+            $("#menuLinks").style.display = "none";
+            $("#menuMeta").textContent = "";
+            return null;
+          }
+
+          const recentNames = history.slice(0, 6).map((h) => h.name);
+          let chosen = weightedPick(candidates, recentNames);
+          if (avoidSame && lastPick && candidates.length > 1) {
+            let guard = 0;
+            while (chosen.name === lastPick.name && guard++ < 8) chosen = weightedPick(candidates, recentNames);
+          }
+
+          lastPick = chosen;
+          renderResult(chosen, filters);
+
+          const noteBits = [];
+          if (filters.categories.length) noteBits.push(`분류: ${filters.categories.join(", ")}`);
+          if (filters.budget !== "any") noteBits.push(`예산≤${formatWon(filters.budget)}`);
+          if (filters.time !== "any") noteBits.push(`시간≤${filters.time}분`);
+          if (filters.spicy !== "any") noteBits.push(`맵기: ${["안매운", "약간", "매운"][filters.spicy]}`);
+
+          history.unshift({
+            name: chosen.name,
+            when: nowText(),
+            note: noteBits.join(" · "),
+          });
+          if (history.length > 50) history.length = 50;
+          saveJSON(STORAGE_KEYS.history, history);
+          renderHistory(history);
+
+          setStatus("추천 완료");
+          return chosen;
+        };
+
+        $("#btnPick").addEventListener("click", () => {
+          const chosen = pick(false);
+          if (chosen) showToast(`오늘 저녁: ${chosen.name}`);
+        });
+
+        $("#btnPickNew").addEventListener("click", () => {
+          const chosen = pick(true);
+          if (chosen) showToast(`다시 추천: ${chosen.name}`);
+        });
+
+        $("#btnCopy").addEventListener("click", async () => {
+          if (!lastPick) return showToast("먼저 추천을 받아요.");
+          const text = `오늘 저녁 메뉴: ${lastPick.name}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast("복사했어요.");
+          } catch {
+            // clipboard API blocked on some local contexts
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand("copy");
+              showToast("복사했어요.");
+            } catch {
+              showToast("복사에 실패했어요.");
+            } finally {
+              ta.remove();
+            }
+          }
+        });
+
+        $("#btnSearch").addEventListener("click", () => {
+          if (!lastPick) return showToast("먼저 추천을 받아요.");
+          const q = encodeURIComponent(`${lastPick.name} 맛집 근처`);
+          // 브라우저 기본 검색(구글). 사용자가 원하면 네이버로 바꿀 수 있어요.
+          window.open(`https://www.google.com/search?q=${q}`, "_blank", "noopener,noreferrer");
+        });
+
+        $("#btnExclude").addEventListener("click", () => {
+          if (!lastPick) return showToast("먼저 추천을 받아요.");
+          excludedSet.add(lastPick.name);
+          saveJSON(STORAGE_KEYS.excluded, Array.from(excludedSet));
+          setStatus("제외 목록에 추가");
+          showToast(`제외: ${lastPick.name}`);
+        });
+
+        $("#btnClearHistory").addEventListener("click", () => {
+          saveJSON(STORAGE_KEYS.history, []);
+          history.length = 0;
+          renderHistory(history);
+          setStatus("기록 삭제");
+          showToast("기록을 지웠어요.");
+        });
+
+        $("#btnReset").addEventListener("click", () => {
+          const next = { categories: [], spicyRaw: 3, budget: "any", time: "any" };
+          saveJSON(STORAGE_KEYS.state, next);
+          loadStateIntoUI(next);
+          setStatus("초기화 완료");
+          showToast("조건을 초기화했어요.");
+        });
+
+        // First paint status
+        setStatus("준비 완료");
+      }
+
+      main();
+    </script>
+  </body>
+</html>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로또 번호 추천기</title>
+    <meta
+      name="description"
+      content="로또 6/45 랜덤 번호 추천기 — 제외 숫자/히스토리/복사 지원"
+    />
+    <style>
+      :root {
+        --bg0: #fff2f8;
+        --bg1: #ffe3f1;
+        --card: rgba(255, 255, 255, 0.78);
+        --card2: rgba(255, 255, 255, 0.62);
+        --line: rgba(120, 30, 70, 0.14);
+        --text: rgba(60, 20, 42, 0.96);
+        --muted: rgba(60, 20, 42, 0.70);
+        --muted2: rgba(60, 20, 42, 0.55);
+        --shadow: 0 18px 55px rgba(120, 30, 70, 0.16);
+        --accent: #ff4fa7;
+        --accent2: #ff8fca;
+        --danger: #ff3f87;
+        --ok: #39d98a;
+        --r: 22px;
+        --soft: rgba(255, 255, 255, 0.55);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Noto Sans KR",
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          Arial,
+          sans-serif;
+        background:
+          radial-gradient(900px 500px at 18% 8%, rgba(255, 79, 167, 0.28), transparent 60%),
+          radial-gradient(900px 520px at 82% 10%, rgba(255, 143, 202, 0.22), transparent 60%),
+          linear-gradient(160deg, var(--bg0), var(--bg1)),
+          repeating-radial-gradient(circle at 16px 18px, rgba(255, 79, 167, 0.12) 0 3px, transparent 3px 28px);
+        overflow-x: hidden;
+      }
+
+      .wrap {
+        min-height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px 44px;
+      }
+
+      .app {
+        width: min(980px, 100%);
+        display: grid;
+        gap: 16px;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: clamp(22px, 3.2vw, 34px);
+        letter-spacing: -0.02em;
+      }
+
+      .brand p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 79, 167, 0.30);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 14px 35px rgba(255, 79, 167, 0.14);
+        user-select: none;
+      }
+
+      .pill .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        box-shadow: 0 0 0 4px rgba(255, 79, 167, 0.18);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 16px;
+      }
+
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      .card {
+        background:
+          linear-gradient(180deg, var(--card), var(--card2)),
+          radial-gradient(800px 240px at 12% 10%, rgba(255, 79, 167, 0.10), transparent 60%),
+          radial-gradient(800px 240px at 88% 10%, rgba(255, 143, 202, 0.08), transparent 60%);
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        border-radius: var(--r);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .card .hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid rgba(255, 79, 167, 0.14);
+      }
+
+      .card .hd h2 {
+        margin: 0;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+
+      .card .bd {
+        padding: 16px;
+      }
+
+      .numbers {
+        display: grid;
+        gap: 12px;
+        padding: 8px 0 4px;
+        min-height: 56px;
+      }
+
+      .gameRow {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 79, 167, 0.18);
+        background: rgba(255, 255, 255, 0.62);
+      }
+
+      .gameRow .idx {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        color: rgba(60, 20, 42, 0.88);
+        border: 1px solid rgba(255, 79, 167, 0.20);
+        background: rgba(255, 255, 255, 0.75);
+        font-weight: 800;
+        user-select: none;
+      }
+
+      .gameRow .main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .bonusWrap {
+        display: grid;
+        justify-items: end;
+        gap: 8px;
+      }
+
+      .bonusLabel {
+        font-size: 12px;
+        color: rgba(60, 20, 42, 0.62);
+        user-select: none;
+      }
+
+      .bonusBall {
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+        border: 2px dashed rgba(255, 79, 167, 0.35);
+        background:
+          radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35)),
+          linear-gradient(135deg, rgba(255, 79, 167, 0.55), rgba(255, 143, 202, 0.32));
+        color: rgba(60, 20, 42, 0.92);
+        box-shadow: 0 14px 30px rgba(255, 79, 167, 0.18);
+        user-select: none;
+      }
+
+      .ball {
+        width: 52px;
+        height: 52px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        border: 1px solid rgba(255, 79, 167, 0.18);
+        box-shadow:
+          0 12px 26px rgba(120, 30, 70, 0.16),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+        transform: translateY(0);
+        transition: transform 120ms ease;
+        user-select: none;
+      }
+
+      .ball:hover {
+        transform: translateY(-2px);
+      }
+
+      .b1 {
+        background: radial-gradient(circle at 30% 30%, #fff7fd, #ffd3eb 62%, #ff8fca);
+        color: #4a1733;
+      }
+      .b2 {
+        background: radial-gradient(circle at 30% 30%, #fff7fd, #ffd3eb 62%, #ff4fa7);
+        color: #4a1733;
+      }
+      .b3 {
+        background: radial-gradient(circle at 30% 30%, #fff7fd, #ffd3eb 62%, #ff3f87);
+        color: #4a1733;
+      }
+      .b4 {
+        background: radial-gradient(circle at 30% 30%, #fff7fd, #ffd3eb 62%, #ff86d6);
+        color: #4a1733;
+      }
+      .b5 {
+        background: radial-gradient(circle at 30% 30%, #fff7fd, #ffd3eb 62%, #ff4fa7);
+        color: #4a1733;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      button {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        border-radius: 12px;
+        padding: 12px 14px;
+        color: rgba(60, 20, 42, 0.92);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        background: rgba(255, 255, 255, 0.75);
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        transition:
+          transform 120ms ease,
+          background 120ms ease,
+          border-color 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        background: rgba(255, 255, 255, 0.86);
+        border-color: rgba(255, 79, 167, 0.30);
+      }
+
+      button:active {
+        transform: translateY(0px);
+      }
+
+      .primary {
+        background: linear-gradient(135deg, rgba(255, 79, 184, 0.95), rgba(255, 134, 214, 0.78));
+        border: 1px solid rgba(255, 79, 167, 0.34);
+        box-shadow: 0 16px 34px rgba(255, 79, 167, 0.22);
+        color: rgba(60, 20, 42, 0.92);
+      }
+
+      .danger {
+        background: rgba(255, 77, 138, 0.16);
+        border-color: rgba(255, 77, 138, 0.36);
+      }
+
+      .ghost {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .small {
+        padding: 10px 12px;
+        font-weight: 700;
+      }
+
+      .row {
+        display: grid;
+        gap: 10px;
+      }
+
+      .label {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .inputWrap {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        border-radius: 12px;
+        padding: 12px 12px;
+        border: 1px solid rgba(255, 79, 167, 0.22);
+        background: rgba(255, 255, 255, 0.72);
+        color: rgba(60, 20, 42, 0.92);
+        outline: none;
+      }
+
+      input[type="text"]::placeholder {
+        color: rgba(60, 20, 42, 0.45);
+      }
+
+      .hint {
+        color: var(--muted2);
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 6px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+        min-height: 26px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 999px;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 63, 135, 0.30);
+        background: rgba(255, 63, 135, 0.10);
+        color: rgba(60, 20, 42, 0.86);
+        user-select: none;
+      }
+
+      .chip button {
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .history {
+        display: grid;
+        gap: 10px;
+      }
+
+      .historyItem {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 79, 167, 0.16);
+        background: rgba(255, 255, 255, 0.62);
+      }
+
+      .historyItem .idx {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        color: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.16);
+        font-weight: 800;
+        user-select: none;
+      }
+
+      .historyNums {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .mini {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        user-select: none;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        background: rgba(255, 255, 255, 0.86);
+        color: rgba(60, 20, 42, 0.92);
+        border: 1px solid rgba(255, 79, 167, 0.20);
+        border-radius: 999px;
+        padding: 10px 12px;
+        box-shadow: 0 16px 40px rgba(255, 79, 167, 0.18);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 160ms ease, transform 160ms ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(92vw, 720px);
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-4px);
+      }
+
+      .kbd {
+        font-family:
+          ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Monaco,
+          Consolas,
+          "Liberation Mono",
+          "Courier New",
+          monospace;
+        font-size: 12px;
+        padding: 4px 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 79, 167, 0.20);
+        background: rgba(255, 255, 255, 0.75);
+        color: rgba(60, 20, 42, 0.85);
+      }
+
+      .srOnly {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      footer {
+        color: rgba(60, 20, 42, 0.55);
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 6px;
+      }
+
+      a {
+        color: rgba(255, 255, 255, 0.78);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="app">
+        <header>
+          <div class="brand">
+            <h1>로또 번호 추천기</h1>
+            <p>핑크핑크 에디션 · 6/45 · 5게임(보너스 포함) · 복사/히스토리 지원</p>
+          </div>
+          <div class="pill" title="핑크 에디션">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Pink Edition</span>
+          </div>
+        </header>
+
+        <section class="grid">
+          <div class="card" aria-label="추천 번호">
+            <div class="hd">
+              <h2>오늘의 추천 번호</h2>
+              <button class="ghost small" id="btnQuick" title="빠르게 재생성 (R)">
+                재생성 <span class="kbd">R</span>
+              </button>
+            </div>
+            <div class="bd">
+              <div class="numbers" id="numbers" aria-live="polite"></div>
+              <div class="actions">
+                <button class="primary" id="btnGenerate">번호 뽑기</button>
+                <button id="btnCopy">번호 복사</button>
+                <button class="danger" id="btnReset">초기화</button>
+              </div>
+              <footer>
+                한 번에 <b>5게임</b>을 추천해요(각 게임은 <b>6개 + 보너스 1개</b>). 키보드
+                <span class="kbd">R</span> 로 재생성, <span class="kbd">C</span> 로 복사할 수 있어요.
+                <br />
+                <span style="color: rgba(60, 20, 42, 0.45)">
+                  ※ 캐릭터/로고 이미지는 포함하지 않고, ‘핑크 감성’ 테마만 적용했어요.
+                </span>
+              </footer>
+            </div>
+          </div>
+
+          <div class="card" aria-label="설정 및 히스토리">
+            <div class="hd">
+              <h2>옵션</h2>
+              <button class="ghost small" id="btnClearHistory">히스토리 비우기</button>
+            </div>
+            <div class="bd">
+              <div class="row">
+                <div class="label">
+                  제외할 숫자(선택): 쉼표/공백으로 입력 (예: <b>1, 7, 13</b>)
+                </div>
+                <div class="inputWrap">
+                  <input
+                    id="excludeInput"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    placeholder="1~45 숫자를 입력하세요"
+                    aria-label="제외 숫자 입력"
+                  />
+                  <button class="small" id="btnApplyExclude">적용</button>
+                </div>
+                <div class="hint" id="excludeHint">
+                  제외 숫자는 로컬에 저장돼요(이 PC/브라우저에서만). 최대 38개까지 제외 가능.
+                </div>
+                <div class="chips" id="excludeChips" aria-label="제외 숫자 목록"></div>
+              </div>
+
+              <div style="height: 14px"></div>
+
+              <div class="row">
+                <div class="label">최근 뽑은 번호</div>
+                <div class="history" id="history" aria-label="히스토리 목록"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toastMsg">완료</span>
+      <span class="kbd" id="toastKbd" style="display: none"></span>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "lotto-recommender:v1";
+
+      /** @typedef {{ main: number[], bonus: number }} Game */
+      /** @typedef {{ exclude: number[], history: Game[][], current: Game[] | null }} AppState */
+
+      /** @param {any} v */
+      function isInt1to45(v) {
+        return Number.isInteger(v) && v >= 1 && v <= 45;
+      }
+
+      /** @param {any} g @returns {Game | null} */
+      function normalizeGame(g) {
+        if (!g || typeof g !== "object") return null;
+        const main = Array.isArray(g.main) ? g.main.filter(isInt1to45) : null;
+        const bonus = g.bonus;
+        if (!main || main.length !== 6) return null;
+        if (!isInt1to45(bonus)) return null;
+        if (new Set(main).size !== 6) return null;
+        if (main.includes(bonus)) return null;
+        return { main: [...main].sort((a, b) => a - b), bonus };
+      }
+
+      /** @param {any} b @returns {Game[] | null} */
+      function normalizeBatch(b) {
+        if (!Array.isArray(b)) return null;
+        const games = b.map(normalizeGame).filter(Boolean);
+        if (games.length !== 5) return null;
+        return /** @type {Game[]} */ (games);
+      }
+
+      /** @returns {AppState} */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { exclude: [], history: [], current: null };
+          const parsed = JSON.parse(raw);
+          const exclude = Array.isArray(parsed.exclude)
+            ? Array.from(new Set(parsed.exclude.filter(isInt1to45))).sort((a, b) => a - b)
+            : [];
+          const history = Array.isArray(parsed.history)
+            ? parsed.history.map(normalizeBatch).filter(Boolean)
+            : [];
+          const current = normalizeBatch(parsed.current);
+          return { exclude, history: /** @type {Game[][]} */ (history), current };
+        } catch {
+          return { exclude: [], history: [], current: null };
+        }
+      }
+
+      /** @param {AppState} state */
+      function saveState(state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      /** @param {number} min @param {number} max */
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      /** @param {number[]} nums */
+      function sortAsc(nums) {
+        return [...nums].sort((a, b) => a - b);
+      }
+
+      /** @param {number} n */
+      function ballClass(n) {
+        // 흔히 쓰는 구간 색감 느낌 (1-10, 11-20, 21-30, 31-40, 41-45)
+        if (n <= 10) return "b1";
+        if (n <= 20) return "b2";
+        if (n <= 30) return "b3";
+        if (n <= 40) return "b4";
+        return "b5";
+      }
+
+      /** @param {string} text */
+      function parseExclude(text) {
+        const parts = text
+          .split(/[\s,]+/g)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        /** @type {number[]} */
+        const nums = [];
+        for (const p of parts) {
+          const n = Number(p);
+          if (!Number.isInteger(n)) continue;
+          if (n < 1 || n > 45) continue;
+          nums.push(n);
+        }
+        return Array.from(new Set(nums)).sort((a, b) => a - b);
+      }
+
+      /** @param {number[]} exclude */
+      function generateGame(exclude) {
+        const blocked = new Set(exclude);
+        const available = [];
+        for (let i = 1; i <= 45; i++) {
+          if (!blocked.has(i)) available.push(i);
+        }
+        if (available.length < 7) {
+          throw new Error("제외 숫자가 너무 많아서 6개+보너스(총 7개)를 뽑을 수 없어요.");
+        }
+        // Fisher–Yates로 셔플 후 앞 6개
+        for (let i = available.length - 1; i > 0; i--) {
+          const j = randInt(0, i);
+          [available[i], available[j]] = [available[j], available[i]];
+        }
+        const picked = available.slice(0, 7);
+        const main = sortAsc(picked.slice(0, 6));
+        const bonus = picked[6];
+        return { main, bonus };
+      }
+
+      /** @param {number[]} exclude */
+      function generateBatch(exclude) {
+        /** @type {Game[]} */
+        const games = [];
+        for (let i = 0; i < 5; i++) {
+          games.push(generateGame(exclude));
+        }
+        return games;
+      }
+
+      const elNumbers = document.getElementById("numbers");
+      const elHistory = document.getElementById("history");
+      const elExcludeInput = document.getElementById("excludeInput");
+      const elExcludeChips = document.getElementById("excludeChips");
+
+      const btnGenerate = document.getElementById("btnGenerate");
+      const btnCopy = document.getElementById("btnCopy");
+      const btnReset = document.getElementById("btnReset");
+      const btnQuick = document.getElementById("btnQuick");
+      const btnApplyExclude = document.getElementById("btnApplyExclude");
+      const btnClearHistory = document.getElementById("btnClearHistory");
+
+      const elToast = document.getElementById("toast");
+      const elToastMsg = document.getElementById("toastMsg");
+      const elToastKbd = document.getElementById("toastKbd");
+
+      /** @type {number | null} */
+      let toastTimer = null;
+      function toast(msg, kbd) {
+        elToastMsg.textContent = msg;
+        if (kbd) {
+          elToastKbd.style.display = "inline-flex";
+          elToastKbd.textContent = kbd;
+        } else {
+          elToastKbd.style.display = "none";
+          elToastKbd.textContent = "";
+        }
+        elToast.classList.add("show");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => elToast.classList.remove("show"), 1600);
+      }
+
+      /** @param {Game[] | null} games */
+      function renderNumbers(games) {
+        elNumbers.innerHTML = "";
+        if (!games || games.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.color = "rgba(255,255,255,0.55)";
+          empty.style.padding = "8px 0";
+          empty.textContent = "아직 번호가 없어요. “번호 뽑기”를 눌러주세요.";
+          elNumbers.appendChild(empty);
+          return;
+        }
+        games.forEach((g, idx) => {
+          const row = document.createElement("div");
+          row.className = "gameRow";
+
+          const left = document.createElement("div");
+          left.className = "idx";
+          left.textContent = String(idx + 1);
+
+          const main = document.createElement("div");
+          main.className = "main";
+          for (const n of g.main) {
+            const d = document.createElement("div");
+            d.className = `ball ${ballClass(n)}`;
+            d.textContent = String(n);
+            d.title = `번호 ${n}`;
+            main.appendChild(d);
+          }
+
+          const bonusWrap = document.createElement("div");
+          bonusWrap.className = "bonusWrap";
+          const label = document.createElement("div");
+          label.className = "bonusLabel";
+          label.textContent = "보너스";
+          const bonus = document.createElement("div");
+          bonus.className = "bonusBall";
+          bonus.textContent = String(g.bonus);
+          bonus.title = `보너스 번호 ${g.bonus}`;
+          bonusWrap.appendChild(label);
+          bonusWrap.appendChild(bonus);
+
+          row.appendChild(left);
+          row.appendChild(main);
+          row.appendChild(bonusWrap);
+          elNumbers.appendChild(row);
+        });
+      }
+
+      /** @param {number[]} exclude */
+      function renderExclude(exclude) {
+        elExcludeChips.innerHTML = "";
+        if (!exclude.length) return;
+        for (const n of exclude) {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = `${n}`;
+
+          const rm = document.createElement("button");
+          rm.className = "small";
+          rm.type = "button";
+          rm.title = `${n} 제외 해제`;
+          rm.textContent = "×";
+          rm.addEventListener("click", () => {
+            state.exclude = state.exclude.filter((x) => x !== n);
+            saveState(state);
+            renderExclude(state.exclude);
+            toast(`제외 해제: ${n}`);
+          });
+
+          chip.appendChild(rm);
+          elExcludeChips.appendChild(chip);
+        }
+      }
+
+      /** @param {Game[][]} history */
+      function renderHistory(history) {
+        elHistory.innerHTML = "";
+        if (!history.length) {
+          const empty = document.createElement("div");
+          empty.style.color = "rgba(255,255,255,0.55)";
+          empty.style.padding = "6px 0";
+          empty.textContent = "아직 히스토리가 없어요.";
+          elHistory.appendChild(empty);
+          return;
+        }
+
+        history.slice(0, 10).forEach((batch, idx) => {
+          const item = document.createElement("div");
+          item.className = "historyItem";
+
+          const left = document.createElement("div");
+          left.className = "idx";
+          left.textContent = String(idx + 1);
+
+          const mid = document.createElement("div");
+          mid.className = "historyNums";
+          // 히스토리에는 각 배치의 1게임만 요약으로 표시(메인 6개 + B)
+          const first = batch?.[0];
+          if (first) {
+            for (const n of first.main) {
+              const m = document.createElement("div");
+              m.className = `mini ${ballClass(n)}`;
+              m.textContent = String(n);
+              mid.appendChild(m);
+            }
+            const b = document.createElement("div");
+            b.className = "mini";
+            b.style.borderStyle = "dashed";
+            b.style.borderColor = "rgba(255,255,255,0.26)";
+            b.style.background = "rgba(124,92,255,0.20)";
+            b.textContent = `B${first.bonus}`;
+            mid.appendChild(b);
+          } else {
+            const m = document.createElement("div");
+            m.className = "mini";
+            m.textContent = "-";
+            mid.appendChild(m);
+          }
+
+          const right = document.createElement("button");
+          right.className = "small";
+          right.textContent = "복사";
+          right.addEventListener("click", async () => {
+            await copyBatch(batch);
+          });
+
+          item.appendChild(left);
+          item.appendChild(mid);
+          item.appendChild(right);
+          elHistory.appendChild(item);
+        });
+      }
+
+      /** @param {Game} g */
+      function formatGame(g) {
+        return `${sortAsc(g.main).join(", ")} + B${g.bonus}`;
+      }
+
+      /** @param {Game[]} batch */
+      function formatBatch(batch) {
+        return batch.map((g, i) => `${i + 1}) ${formatGame(g)}`).join("\n");
+      }
+
+      /** @param {Game[]} batch */
+      async function copyBatch(batch) {
+        const text = formatBatch(batch);
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("클립보드에 복사했어요", "C");
+        } catch {
+          // fallback
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          toast("복사했어요(대체 방식)", "C");
+        }
+      }
+
+      /** @type {AppState} */
+      const state = loadState();
+
+      // hydrate UI
+      elExcludeInput.value = state.exclude.join(", ");
+      renderExclude(state.exclude);
+      renderHistory(state.history);
+      renderNumbers(state.current);
+
+      function doGenerate() {
+        try {
+          const batch = generateBatch(state.exclude);
+          state.current = batch;
+          state.history = [batch, ...state.history].slice(0, 50);
+          saveState(state);
+          renderNumbers(batch);
+          renderHistory(state.history);
+          toast("번호를 뽑았어요", "R");
+        } catch (e) {
+          toast(e?.message ?? "생성에 실패했어요");
+        }
+      }
+
+      btnGenerate.addEventListener("click", doGenerate);
+      btnQuick.addEventListener("click", doGenerate);
+
+      btnCopy.addEventListener("click", async () => {
+        if (!state.current || state.current.length !== 5) {
+          toast("먼저 번호를 뽑아주세요");
+          return;
+        }
+        await copyBatch(state.current);
+      });
+
+      btnReset.addEventListener("click", () => {
+        state.current = null;
+        saveState(state);
+        renderNumbers(state.current);
+        toast("추천 번호를 초기화했어요");
+      });
+
+      btnApplyExclude.addEventListener("click", () => {
+        const nums = parseExclude(elExcludeInput.value);
+        if (nums.length > 38) {
+          toast("제외 숫자는 최대 38개까지 가능해요");
+          return;
+        }
+        state.exclude = nums;
+        saveState(state);
+        renderExclude(state.exclude);
+        toast(state.exclude.length ? "제외 숫자를 적용했어요" : "제외 숫자를 비웠어요");
+      });
+
+      btnClearHistory.addEventListener("click", () => {
+        state.history = [];
+        saveState(state);
+        renderHistory(state.history);
+        toast("히스토리를 비웠어요");
+      });
+
+      // keyboard shortcuts
+      window.addEventListener("keydown", async (e) => {
+        if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+        const key = e.key.toLowerCase();
+        if (key === "r") doGenerate();
+        if (key === "c" && state.current) await copyBatch(state.current);
+      });
+
+      // initial nudge: generate first set
+      if (!state.current) {
+        doGenerate();
+      }
+    </script>
+  </body>
+</html>
